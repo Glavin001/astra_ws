@@ -42,12 +42,26 @@ RUN --mount=type=secret,id=ca,required=false \
     && rm -rf /tmp/pydeps
 
 # The workspace, built with colcon (hardware-only packages are skipped).
+# On an x86 host this step runs under qemu-user, where jammy's CMake 3.22
+# loses find_library() results in ament's package config files
+# (builtin_interfaces "couldn't be found"); a newer CMake from PyPI, used for
+# this step only and removed after, does not. The image keeps Ubuntu's CMake.
 COPY src /opt/ws/src
-RUN . /opt/ros/humble/setup.sh && cd /opt/ws \
+RUN --mount=type=secret,id=ca,required=false \
+    if [ -s /run/secrets/ca ]; then export PIP_CERT=/run/secrets/ca; fi \
+    && pip3 install --no-cache-dir --target /tmp/cmake "cmake==3.28.*" \
+    && export PATH="/tmp/cmake/cmake/data/bin:$PATH" \
+    && . /opt/ros/humble/setup.sh && cd /opt/ws \
     && colcon build --merge-install \
         --packages-skip usb_cam astra_moveit_config \
         --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
-    && rm -rf build log
+    && rm -rf build log /tmp/cmake \
+    && (python3 -m compileall -q -j0 /opt/ros/humble /opt/ws/install /usr/local/lib/python3.10 >/dev/null 2>&1 || true)
+
+# Image-level adaptations (no project files change): Gazebo server-only when
+# ROSWEB_GZ_HEADLESS=1 (set for login shells in profile.d/ros.sh).
+COPY web/image/patches /usr/lib/rosweb/patches
+RUN /usr/lib/rosweb/patches/gz-headless.sh
 
 # unkernel integration: PID 1, poweroff/halt/reboot, the image's user.
 COPY web/image/rootfs/ /

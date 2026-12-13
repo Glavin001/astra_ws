@@ -12,6 +12,7 @@ import math
 import time
 
 import rclpy
+import rclpy.parameter
 from action_msgs.msg import GoalStatus
 from nav2_msgs.action import NavigateToPose
 from nav_msgs.msg import Odometry
@@ -28,7 +29,7 @@ def main():
     ap.add_argument("--timeout", type=float, default=600.0)
     a = ap.parse_args()
     rclpy.init()
-    node = Node("rosweb_nav_goal", parameters=[rclpy.parameter.Parameter("use_sim_time", value=True)])
+    node = Node("rosweb_nav_goal", parameter_overrides=[rclpy.parameter.Parameter("use_sim_time", value=True)])
     pose = {}
     node.create_subscription(Odometry, "/odom", lambda m: pose.update(x=m.pose.pose.position.x, y=m.pose.pose.position.y), qos_profile_sensor_data)
     client = ActionClient(node, NavigateToPose, "navigate_to_pose")

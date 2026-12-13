@@ -5,7 +5,7 @@
 //
 //   node scripts/web/vm-run.mjs [--cpus N] [--mem MiB] [--image FILE]
 //        [--timeout SEC] [--forward PORT ...] [--mount HOSTDIR:GUESTDIR ...]
-//        [--bg "CMD"]... "COMMAND"
+//        [--user NAME] [--bg "CMD"]... "COMMAND"
 //
 // COMMAND runs in a login shell (the ROS environment is sourced). Each --bg
 // command starts first, in its own login shell, its output prefixed with
@@ -30,6 +30,7 @@ for (let i = 0; i < args.length; i++) {
   else if (a === "--timeout") opt.timeout = Number(args[++i]);
   else if (a === "--forward") opt.forward.push(Number(args[++i]));
   else if (a === "--bg") opt.bg.push(args[++i]);
+  else if (a === "--user") opt.user = args[++i];
   else if (a === "--mount") { const [h, g] = args[++i].split(":"); opt.mounts[g] = nodeFs(h); }
   else command = a;
 }
@@ -64,7 +65,7 @@ for (const port of opt.forward) {
 }
 
 async function run(cmd, prefix) {
-  const p = await vm.spawn("bash", ["-lc", cmd], { cols: 200, rows: 50 });
+  const p = await vm.spawn("bash", ["-lc", cmd], { cols: 200, rows: 50, ...(opt.user ? { user: opt.user } : {}) });
   const dec = new TextDecoder();
   let partial = "";
   await p.output.pipeTo(new WritableStream({

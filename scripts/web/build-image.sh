@@ -6,7 +6,7 @@
 #   scripts/web/build-image.sh            -> web/build/images/rosweb.erofs
 #
 # Runs on an arm64 host natively, or on x86_64 through binfmt/qemu (slow:
-# apt and colcon run emulated). Needs docker and erofs-utils (mkfs.erofs).
+# apt and colcon run emulated). Needs docker; builds erofs-utils (scripts/web/erofs-utils.sh).
 #   ROSWEB_TAG       docker tag (default rosweb:humble)
 #   ROSWEB_COMPRESS  mkfs.erofs -z algorithm (default lz4hc; unkernel also reads lzma, zstd)
 #   ROSWEB_NO_BUILD  1: skip docker build, pack the existing tag
@@ -39,17 +39,15 @@ if [ "${ROSWEB_NO_BUILD:-0}" != 1 ]; then
   docker build "${secret[@]}" --network host --platform linux/arm64 -f "$ROOT/web/image/Dockerfile" -t "$TAG" "$ROOT"
 fi
 
-stage="$(mktemp -d)"; trap 'rm -rf "$stage"' EXIT
-cid="$(docker create --platform linux/arm64 "$TAG")"
-docker export "$cid" | tar -C "$stage" -xf - --numeric-owner
-docker rm "$cid" >/dev/null
-# Docker leaves these as bind-mount placeholders.
-: > "$stage/etc/hostname"; printf '127.0.0.1 localhost\n::1 localhost\n' > "$stage/etc/hosts"; rm -f "$stage/.dockerenv"
-# Byte code the guest would otherwise write on first import (read-only lower layer).
-docker run --rm --platform linux/arm64 -v "$stage:/r" "$TAG" sh -c \
-  'python3 -m compileall -q -j0 /r/opt/ros/humble/lib/python3.10 /r/opt/ws/install/lib/python3.10 /r/usr/local/lib/python3.10 >/dev/null 2>&1 || true'
-
+# Pack straight from the container's file system stream: no extraction on the
+# host, so owners, modes, hard links and symlinks (absolute ones too) are
+# exactly the image's. tar-fixup.py fills in Docker's placeholder files.
+EROFS_BIN="$("$ROOT/scripts/web/erofs-utils.sh")"
 mkdir -p "$(dirname "$OUT")"
 rm -f "$OUT"
-mkfs.erofs -L kwroot -z"$COMPRESS" -C65536 "$OUT" "$stage" >&2
-echo "build-image: $OUT ($(du -h "$OUT" | cut -f1); $(du -sh "$stage" | cut -f1) unpacked)"
+cid="$(docker create --platform linux/arm64 "$TAG")"
+trap 'docker rm "$cid" >/dev/null 2>&1 || true' EXIT
+docker export "$cid" | python3 -I "$ROOT/web/image/tar-fixup.py" \
+  | "$EROFS_BIN/mkfs.erofs" --quiet -L kwroot -z"$COMPRESS" -C65536 --tar=f "$OUT"
+"$EROFS_BIN/fsck.erofs" "$OUT" >&2
+echo "build-image: $OUT ($(du -h "$OUT" | cut -f1))"

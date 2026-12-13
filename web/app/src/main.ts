@@ -42,7 +42,8 @@ function log(line: string): void {
 }
 
 async function main(): Promise<void> {
-  const project: Project = await (await fetch("./project.json")).json();
+  const project: Project = await (await fetch(params.get("project") ?? "./project.json")).json();
+  if (params.get("autostart") === "0") for (const p of project.presets) p.autostart = false;
   document.title = `${project.name} · rosweb`;
   $("#title").textContent = project.name;
 
@@ -51,17 +52,17 @@ async function main(): Promise<void> {
     setStatus("This browser can't run the VM: " + support.problems.join("; "), "error");
     return;
   }
-  const blocker = webCpuBlocker();
+  const blocker = webCpuBlocker({ worker: true });
   const cpus = Number(params.get("cpus") ?? (blocker ? 1 : Math.min(project.cpus ?? 4, navigator.hardwareConcurrency || 4)));
   if (blocker) log(`Multi-CPU unavailable (${blocker}); booting 1 CPU.`);
 
   setStatus("Downloading and booting Linux…");
   const t0 = performance.now();
   const vm: KernelHandle = await createKernel({
-    worker: cpus > 1 || params.get("worker") === "1",
+    worker: true,
     cpus,
     memoryMiB: Number(params.get("mem") ?? project.memoryMiB ?? 3072),
-    distro: new URL(project.image, location.href).href,
+    distro: new URL(params.get("image") ?? project.image, location.href).href,
     gl: params.get("gl") !== "0",
     log: (m: string) => log(m),
     onProgress: (p) => setStatus(`Booting… ${p.stage}${"loaded" in p && "total" in p ? ` ${Math.round((100 * Number(p.loaded)) / Number(p.total || 1))}%` : ""}`),
