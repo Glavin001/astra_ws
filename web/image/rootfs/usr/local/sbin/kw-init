@@ -1,0 +1,42 @@
+#!/bin/bash
+# PID 1 of the rosweb image, adapted from unkernel's Debian kw-init
+# (guest/distro/debian/rootfs/usr/local/sbin/kw-init, GPL-2.0-or-later,
+# Copyright (C) 2026 Pooya Parsa). The kw layer's runtime (/usr/lib/kw/,
+# laid over the image by unkernel's base) mounts, sets up the network and
+# shuts down; this keeps a login shell on hvc0 and `kwbox tty serve`
+# (exec/spawn/mounts from the host) running until poweroff/halt/reboot.
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+if [ $$ != 1 ]; then echo "kw-init: not PID 1" >&2; exit 1; fi
+/usr/lib/kw/rc
+/usr/lib/kw/welcome
+/usr/lib/kw/net background
+# ROS 2 / DDS: keep discovery on this machine.
+ip link set lo multicast on 2>/dev/null || true
+action=
+trap 'action=poweroff' USR1
+trap 'action=reboot' USR2
+: > /run/kw-init
+export HOME=/root
+cd /root
+declare -A role started
+console() { setsid -c /usr/bin/kwbox tty login <>/dev/hvc0 >&0 2>&0 & role[$!]=console; started[$!]=$SECONDS; }
+kwtty() { { /usr/lib/kw/net wait 2>/dev/null; exec /usr/bin/kwbox tty serve; } </dev/null & role[$!]=kwtty; started[$!]=$SECONDS; }
+console
+kwtty
+while [ -z "$action" ]; do
+	pid=
+	wait -n -p pid || true
+	[ -n "$pid" ] && [ -n "${role[$pid]-}" ] || continue
+	r=${role[$pid]}
+	[ $((SECONDS - started[$pid])) -ge 1 ] || sleep 1
+	unset "role[$pid]" "started[$pid]"
+	[ -n "$action" ] || $r
+done
+trap '' USR1 USR2
+exec 3>&2 2>/dev/null
+kill -TERM -1
+sleep 0.2
+kill -KILL -1
+wait
+/usr/lib/kw/shutdown 2>&3
+exec /run/kw-lower/bin/busybox "$action" -f 2>&3

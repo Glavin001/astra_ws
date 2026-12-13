@@ -1,0 +1,6 @@
+#!/bin/sh
+# reboot under kw-init (from unkernel's Debian image, GPL-2.0-or-later).
+trap 'exit 0' TERM
+if [ "$(id -u)" != 0 ]; then sudo -n /usr/local/sbin/reboot "$@"; exit; fi
+kill -USR2 1
+sleep 10

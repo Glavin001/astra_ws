@@ -1,0 +1,61 @@
+{
+  "configById": {
+    "3D!rosweb": {
+      "cameraState": { "distance": 9, "perspective": true, "phi": 45, "thetaOffset": 90, "targetOffset": [0, 0, 0], "target": [0, 0, 0], "targetOrientation": [0, 0, 0, 1], "fovy": 45, "near": 0.01, "far": 5000 },
+      "followMode": "follow-pose",
+      "followTf": "base_footprint",
+      "scene": { "enableStats": false, "transforms": { "showLabel": false, "axisScale": 0.6 } },
+      "transforms": {},
+      "topics": {
+        "/map": { "visible": true, "colorMode": "map" },
+        "/global_costmap/costmap": { "visible": false },
+        "/local_costmap/costmap": { "visible": true, "colorMode": "costmap", "alpha": 0.6 },
+        "/scan": { "visible": true, "colorField": "range", "colorMode": "colormap", "colorMap": "turbo", "pointSize": 4 },
+        "/plan": { "visible": true, "lineWidth": 0.05, "gradient": ["#00ff6aff", "#00ff6aff"] },
+        "/local_plan": { "visible": true },
+        "/robot_description": { "visible": true },
+        "/goal_pose": { "visible": true }
+      },
+      "layers": { "grid": { "visible": true, "layerId": "foxglove.Grid", "size": 20, "divisions": 20, "lineWidth": 1, "color": "#248eff40", "position": [0, 0, 0], "rotation": [0, 0, 0], "frameId": "map", "order": 1 } },
+      "publish": { "type": "pose", "poseTopic": "/goal_pose", "pointTopic": "/clicked_point", "poseEstimateTopic": "/initialpose", "poseEstimateXDeviation": 0.5, "poseEstimateYDeviation": 0.5, "poseEstimateThetaDeviation": 0.26 },
+      "imageMode": {}
+    },
+    "Teleop!rosweb": {
+      "topic": "/cmd_vel",
+      "publishRate": 5,
+      "upButton": { "field": "linear-x", "value": 0.3 },
+      "downButton": { "field": "linear-x", "value": -0.3 },
+      "leftButton": { "field": "angular-z", "value": 0.6 },
+      "rightButton": { "field": "angular-z", "value": -0.6 }
+    },
+    "RosOut!rosweb": { "searchTerms": [], "minLogLevel": 2 },
+    "Plot!rosweb": {
+      "title": "Odometry",
+      "paths": [
+        { "value": "/odom.twist.twist.linear.x", "enabled": true, "timestampMethod": "receiveTime" },
+        { "value": "/odom.twist.twist.angular.z", "enabled": true, "timestampMethod": "receiveTime" }
+      ],
+      "showXAxisLabels": true, "showYAxisLabels": true, "showLegend": true, "legendDisplay": "floating", "isSynced": true, "xAxisVal": "timestamp", "followingViewWidth": 30
+    },
+    "Image!rosweb": { "imageMode": { "imageTopic": "/camera/image_raw" }, "cameraState": {}, "topics": {}, "layers": {}, "publish": {}, "scene": {} }
+  },
+  "globalVariables": {},
+  "userNodes": {},
+  "playbackConfig": { "speed": 1 },
+  "layout": {
+    "direction": "row",
+    "first": "3D!rosweb",
+    "second": {
+      "direction": "column",
+      "first": "Image!rosweb",
+      "second": {
+        "direction": "column",
+        "first": "Teleop!rosweb",
+        "second": { "direction": "column", "first": "Plot!rosweb", "second": "RosOut!rosweb", "splitPercentage": 50 },
+        "splitPercentage": 35
+      },
+      "splitPercentage": 33
+    },
+    "splitPercentage": 68
+  }
+}

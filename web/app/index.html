@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>rosweb</title>
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <header>
+    <h1 id="title">rosweb</h1>
+    <span id="status" data-kind="info">Loading…</span>
+    <nav id="presets"></nav>
+    <button id="connect-viewer" title="(Re)connect the visualizer to foxglove_bridge in the VM">Connect viewer</button>
+  </header>
+  <main>
+    <section id="viz"><iframe id="viewer" title="Lichtblick visualizer" allow="cross-origin-isolated"></iframe></section>
+    <section id="side">
+      <div id="terminal"></div>
+      <pre id="log"></pre>
+    </section>
+  </main>
+  <footer>
+    ROS 2 running in this tab on <a href="https://github.com/pithings/unkernel">unkernel</a> (Linux in WebAssembly) ·
+    visualizer: <a href="https://github.com/lichtblick-suite/lichtblick">Lichtblick</a> ·
+    URL options: <code>?cpus=N&amp;mem=MiB&amp;gl=0&amp;viewer=0</code>
+  </footer>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+#!/bin/sh
+# poweroff under kw-init (from unkernel's Debian image, GPL-2.0-or-later).
+trap 'exit 0' TERM
+if [ "$(id -u)" != 0 ]; then sudo -n /usr/local/sbin/poweroff "$@"; exit; fi
+kill -USR1 1
+sleep 10

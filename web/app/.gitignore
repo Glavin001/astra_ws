@@ -1,0 +1,5 @@
+node_modules
+dist
+public/lichtblick
+public/rosweb-shim.js
+public/project.json

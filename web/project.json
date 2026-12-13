@@ -1,0 +1,28 @@
+{
+  "name": "astra_ws · AhaRobot",
+  "image": "./images/rosweb.erofs",
+  "memoryMiB": 4096,
+  "cpus": 4,
+  "foxglovePort": 8765,
+  "presets": [
+    {
+      "id": "bridge",
+      "label": "Visualizer bridge",
+      "description": "foxglove_bridge: lets the Lichtblick panel on the left subscribe and publish to this VM's ROS graph",
+      "command": "exec ros2 launch foxglove_bridge foxglove_bridge_launch.xml port:=8765 address:=127.0.0.1 send_buffer_limit:=50000000",
+      "autostart": true
+    },
+    {
+      "id": "nav2",
+      "label": "Gazebo + Nav2",
+      "description": "The repo's own simulation: ros2 launch aharobot_sim_bringup nav2.launch.py (Gazebo world, LiDAR, Nav2). Click the 3D panel's pose tool to send a goal.",
+      "command": "exec ros2 launch aharobot_sim_bringup nav2.launch.py start_rviz:=false"
+    },
+    {
+      "id": "nav2-amcl",
+      "label": "Gazebo + Nav2 (AMCL)",
+      "description": "Same, localizing with AMCL on the LiDAR instead of ground truth",
+      "command": "exec ros2 launch aharobot_sim_bringup nav2.launch.py start_rviz:=false localization:=amcl"
+    }
+  ]
+}

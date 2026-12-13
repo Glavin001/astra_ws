@@ -1,0 +1,10 @@
+.git
+**/.git
+web/app
+web/dist
+build
+install
+log
+non_ros_src/lerobot
+non_ros_src/aiortc
+non_ros_src/PyAV
